@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import com.pbl.mobileopt.feature.battery.BatteryScreen
 import com.pbl.mobileopt.feature.dashboard.DashboardScreen
 import com.pbl.mobileopt.feature.diagnostics.DiagnosticsScreen
@@ -45,7 +46,14 @@ fun AppNav() {
                                     },
                             )
                         },
-                        label = { Text(screen.label) },
+                        label = {
+                            Text(
+                                text = screen.label,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                     )
                 }
             }

@@ -85,6 +85,15 @@ class MetricValidatorTest {
     }
 
     @Test
+    fun `small collection skew within 5s does not mark sample INVALID`() {
+        val observed = 1_700_000_000_010L
+        val validatedAt = 1_700_000_000_000L // 10ms earlier
+        val result = MetricValidator.validate(sample(observedAt = observed), validatedAt)
+        assertEquals(AvailabilityStatus.AVAILABLE, result.status)
+        assertEquals(75.0, result.value!!, 0.0)
+    }
+
+    @Test
     fun `sample older than freshness window becomes STALE`() {
         val now = 1_700_000_065_000L // 65s > 60s battery window
         val result = MetricValidator.validate(sample(), now)

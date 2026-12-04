@@ -52,12 +52,14 @@ class DashboardViewModel(
                     requestedAtEpochMillis = now,
                     maxCollectionMillis = MAX_COLLECTION_MS,
                 )
-            val allSamples =
+            val collected =
                 collectors.flatMap { collector ->
-                    collector.collect(request).map { MetricValidator.validate(it, now) }
+                    collector.collect(request)
                 }
+            val validatedAt = System.currentTimeMillis()
+            val allSamples = collected.map { MetricValidator.validate(it, validatedAt) }
             store.enqueueAndMaybeFlush(allSamples, SystemClock.elapsedRealtime())
-            _cards.value = mapSamplesToCards(allSamples, now)
+            _cards.value = mapSamplesToCards(allSamples, validatedAt)
         }
     }
 

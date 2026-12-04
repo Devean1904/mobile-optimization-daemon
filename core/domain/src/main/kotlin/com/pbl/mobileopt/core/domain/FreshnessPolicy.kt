@@ -15,6 +15,7 @@ object FreshnessPolicy {
     const val THERMAL_FRESHNESS_MS = 300_000L
     const val CPU_GPU_FRESHNESS_MS = 5_000L
     const val DEFAULT_FRESHNESS_MS = 60_000L
+    const val MAX_FUTURE_SKEW_MS = 5_000L
     private const val MILLIS_PER_SECOND = 1_000L
 
     fun windowMillisFor(metricId: String): Long =
@@ -52,7 +53,7 @@ object FreshnessPolicy {
         val window = windowMillisFor(sample.metricId)
         return when {
             !isLive -> sample
-            ageMillis < 0L ->
+            ageMillis < -MAX_FUTURE_SKEW_MS ->
                 sample.copy(
                     value = null,
                     status = AvailabilityStatus.INVALID,
