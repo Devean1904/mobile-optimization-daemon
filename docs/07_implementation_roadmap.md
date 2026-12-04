@@ -123,7 +123,7 @@ Recorded for a future term only (ADR-009). Requirements remain in docs/02 §8, d
 
 ## Continuous tasks (every phase)
 
-- CI green: `assembleDebug`, `testDebugUnitTest`, `lintDebug`, `ktlintCheck`/`detekt`.
+- CI green: `assembleDebug`, `test`, `lintDebug`, `ktlintCheck`/`detekt`.
 - Small commits with the message prefix `phase-N: ...` (docs/09).
 - Update docs/01 §10 traceability matrix if an FR or gate changed.
 - Record decisions in docs/08 rather than letting them stay implicit.

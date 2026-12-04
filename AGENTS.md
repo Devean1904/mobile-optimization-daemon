@@ -32,7 +32,7 @@ A **development pack** for the Mobile Optimization Daemon (Android). It contains
 
 ```
 gradlew assembleDebug        # build
-gradlew testDebugUnitTest    # unit tests
+gradlew test                 # unit tests (all modules)
 gradlew lintDebug            # lint
 gradlew ktlintCheck detekt   # static analysis (from Phase 1)
 ```

@@ -24,7 +24,7 @@ CI runs on every push (`.github/workflows/ci.yml`). Local equivalents must be ru
 | Purpose | Command |
 |---|---|
 | Build debug | `gradlew.bat assembleDebug` (Windows) / `./gradlew assembleDebug` |
-| Unit tests | `gradlew.bat testDebugUnitTest` |
+| Unit tests | `gradlew.bat test` (runs every module: JVM `test` + Android `testDebugUnitTest`) |
 | Lint | `gradlew.bat lintDebug` |
 | Static analysis | `gradlew.bat ktlintCheck detekt` (once configured in Phase 1) |
 | Instrumented (device/emulator attached) | `gradlew.bat connectedDebugAndroidTest` |

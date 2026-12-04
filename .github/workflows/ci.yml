@@ -26,7 +26,8 @@ jobs:
         run: ./gradlew assembleDebug
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest
+        # `test` = JVM modules' `test` + Android modules' testDebugUnitTest/testReleaseUnitTest
+        run: ./gradlew test
 
       - name: Lint
         run: ./gradlew lintDebug
