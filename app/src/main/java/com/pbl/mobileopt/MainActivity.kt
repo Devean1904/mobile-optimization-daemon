@@ -1,9 +1,22 @@
 package com.pbl.mobileopt
 
-import android.app.Activity
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import com.pbl.mobileopt.data.android.scheduler.CheckpointJobService
+import com.pbl.mobileopt.navigation.AppNav
+import com.pbl.mobileopt.ui.theme.MobileOptTheme
 
-/**
- * Phase 0 entry point: proves the scaffold installs and launches.
- * The Compose dashboard, navigation and theme arrive in Phase 1 (docs/07).
- */
-class MainActivity : Activity()
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        CheckpointJobService.scheduleSparseCheckpoint(this)
+        enableEdgeToEdge()
+        setContent {
+            MobileOptTheme {
+                AppNav()
+            }
+        }
+    }
+}

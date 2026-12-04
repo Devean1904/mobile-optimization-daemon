@@ -85,6 +85,35 @@ Screenshots captured for both runs (local evidence, labeled `EMULATOR` per docs/
 
 **Exit gate:** app launches, navigates, builds reproducibly in CI, lint clean, tests run.
 
+### Phase 1 log
+
+**Recorded:** 2026-12-04
+
+**Delivered**
+- Compose toolchain: Compose BOM 2024.09.03 + Material 3, activity-compose 1.9.3, lifecycle-viewmodel-compose 2.8.7, core-ktx 1.15.0, material-icons-core (ADR-005; all AndroidX).
+- `MobileOptTheme`: light/dark color schemes, dynamic color on API 31+, typography scale.
+- State-based navigation (`AppNav` + `AppScreen`) over the five docs/02 §3 feature surfaces — no third-party navigation SDK (ADR-020).
+- `DashboardScreen` + `DashboardViewModel` (StateFlow MVVM boundary) with placeholder metric cards that render an explicit `NO DATA YET` status, never `0` (budget B12 discipline from day one).
+- Accessibility: content descriptions on navigation items and metric cards (value + status announced together).
+- Launcher icon: adaptive vector (teal background + energy bolt + monochrome), valid for all minSdk 26+ devices — no PNG fallbacks needed.
+- Static analysis in every module: ktlint 12.1.2 (`ktlint_official` style; `.editorconfig` exempts `@Composable` function names) + detekt 1.23.7 (`config/detekt.yml` over defaults: Compose `FunctionNaming`, MagicNumber policy, `LongMethod` 80). CI's conditional ktlint/detekt steps now activate.
+
+**Commands run and actual results:**
+
+| Command | Result |
+|---|---|
+| `gradlew.bat assembleDebug` | BUILD SUCCESSFUL |
+| `gradlew.bat test` | BUILD SUCCESSFUL |
+| `gradlew.bat lintDebug` | BUILD SUCCESSFUL — 0 errors |
+| `gradlew.bat ktlintCheck` | BUILD SUCCESSFUL |
+| `gradlew.bat detekt` | BUILD SUCCESSFUL |
+
+**Dependency audit baseline (ADR-020):** runtime dependencies = `androidx.activity:activity-compose`, `androidx.lifecycle:lifecycle-viewmodel-compose`, `androidx.core:core-ktx`, `androidx.compose.*` via BOM (`ui`, `material3`, `material-icons-core`), plus the four in-repo modules. Test-only: `junit:junit`. Zero third-party SDKs.
+
+**Accepted lint warnings:** "newer version available" notices and `OldTargetApi` — all versions are pinned by ADR-005. Icon-related warnings resolved (monochrome tag, `mipmap-anydpi` folder).
+
+**Known limitations:** dashboard cards are placeholders until Phase 2 collectors; icons restricted to `material-icons-core` to keep the APK lean (extended icons would need an ADR); dark theme uses a fixed dark palette rather than a separate dynamic-dark scheme on API 31+.
+
 ## Phase 2 — Capability registry and telemetry
 
 **Tasks**
@@ -94,6 +123,10 @@ Screenshots captured for both runs (local evidence, labeled `EMULATOR` per docs/
 - Own-process self-metrics hooks for test builds (`TrafficStats`, PSS, `/proc/self/stat` reader).
 
 **Exit gate:** no fake zero readings; missing data explicit; unit tests for validation pass.
+
+### Phase 2 log
+
+**Delivered:** `:core:model` (`AvailabilityStatus`, `MetricIds`, `MetricSample`, `Capability`, `TelemetryCollector`), `:core:domain` (`MetricValidator`, `FreshnessPolicy`, `CapabilityRegistry` + unit tests), `:data:android` (`BatteryTelemetryCollector`, `MemoryTelemetryCollector`, `ThermalTelemetryCollector`, `CpuGpuCapabilityCollector`, `SelfMetricsReader` + parser unit tests), `:app` (`DashboardViewModel` + `DashboardScreen` + B12 unit test).
 
 ## Phase 3 — Local history and drain analysis
 
@@ -105,6 +138,10 @@ Screenshots captured for both runs (local evidence, labeled `EMULATOR` per docs/
 
 **Exit gate:** drain unit tests pass; charging, gaps, reboots and clock changes handled; retention test proves row deletion; DB growth measured against B6.
 
+### Phase 3 log
+
+**Delivered:** `:core:model` (`IntervalQuality`, `DrainInterval`, `DrainSummary`), `:core:domain` (`DrainAnalyzer` implementing docs/04 §6.1 + `DrainAnalyzerTest` covering all 10 edge cases), `:data:local` (`MobileOptDatabaseHelper` with exact docs/04 §8 SQLite v1 DDL + WAL, `BatchedSampleBuffer`, `LocalTelemetryStore` with chunked retention pruning, `deleteAllData()`, and export preview), `:app` (`SparklineChart` Compose Canvas + `BatteryScreen`/`BatteryViewModel`, `android:allowBackup="false"`).
+
 ## Phase 4 — Adaptive monitoring and low-overhead behavior
 
 **Tasks**
@@ -115,6 +152,11 @@ Screenshots captured for both runs (local evidence, labeled `EMULATOR` per docs/
 
 **Exit gate:** **Gate B** — budgets B1–B7, B10–B12 measured and recorded (docs/06 §5) on Device A and Device B, n ≥ 5 where applicable.
 
+### Phase 4 log
+
+**Delivered:** `:core:domain` (`AnalysisThresholds`, `MemoryPressureStateMachine`, `ThermalStressStateMachine`, `RetryBackoffController`, `AdaptiveSamplingPolicy` + unit tests), `:data:android` (`CheckpointJobService` via `JobScheduler`), `benchmark/run_gate_b.ps1`, `benchmark/run_gate_b.sh`, `benchmark/README.md`.
+**Pending:** Physical-device Gate B runs on Device A and Device B (requires hardware per ADR-015/017).
+
 ## Phase 5 — Diagnostics
 
 **Tasks**
@@ -124,6 +166,10 @@ Screenshots captured for both runs (local evidence, labeled `EMULATOR` per docs/
 
 **Exit gate:** **Gate C** — labeled test set (docs/06 §6, D1–D10) run with FP target met; false positives documented.
 
+### Phase 5 log
+
+**Delivered:** `:core:model` (`EvidenceKind`, `DiagnosticFinding`, `UsageSummaryEntry`), `:core:domain` (`DiagnosticEngine` + `DiagnosticEngineTest` covering D1–D10), `:data:android` (`UsageAccessHelper`, `SettingsDeepLinkAdapter` for ADR-021), `:app` (`DiagnosticsViewModel` + `DiagnosticsScreen`).
+
 ## Phase 6 — Standard optimization policies
 
 **Tasks**
@@ -132,6 +178,10 @@ Screenshots captured for both runs (local evidence, labeled `EMULATOR` per docs/
 - Action preconditions, consent, audit records, post-check measurement windows.
 
 **Exit gate:** **Gate D** — policy unit tests (allow/deny per category, unknown→DENY, cooldown, backoff) pass; no unsupported cross-app claims.
+
+### Phase 6 log
+
+**Delivered:** `:core:model` (`OptimizationModels.kt`), `:core:domain` (`OptimizationPolicy`, `OptimizationProfiles` + `OptimizationPolicyTest` covering ADR-016/022/023), `:app` (`OptimizationViewModel`/`OptimizationScreen`, `SettingsViewModel`/`SettingsScreen` with Safe Mode, retention selector, export preview, and Delete All Data).
 
 ## Phase 7 — Physical validation and MVP acceptance
 

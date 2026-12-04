@@ -25,6 +25,7 @@ keystore.properties
 # Benchmark outputs may contain device serials (docs/09)
 bench/
 benchmark-results/
+benchmark/results/
 
 # OS
 Thumbs.db

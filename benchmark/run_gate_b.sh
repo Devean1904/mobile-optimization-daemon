@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -u
+
+OUT_DIR="${1:-benchmark/results}"
+PKG="com.pbl.mobileopt"
+TS="$(date +%Y-%m-%dT%H-%M-%S)"
+mkdir -p "$OUT_DIR"
+OUT_FILE="$OUT_DIR/gate_b_${TS}.txt"
+
+SERIAL="$(adb get-serialno 2>/dev/null || echo UNAVAILABLE)"
+BUILD="$(adb shell getprop ro.build.display.id 2>/dev/null || echo UNAVAILABLE)"
+SDK="$(adb shell getprop ro.build.version.sdk 2>/dev/null || echo UNAVAILABLE)"
+
+{
+  echo "=== Mobile Optimization Daemon — Gate B Measurement ==="
+  echo "Timestamp: $TS"
+  echo "Package: $PKG"
+  echo "Device Serial: $SERIAL"
+  echo "Android Build: $BUILD (SDK $SDK)"
+  echo ""
+  echo "--- Cold Start (B8) ---"
+  adb shell am start -W -n "$PKG/.MainActivity" || echo "UNAVAILABLE"
+  echo ""
+  echo "--- Foreground Meminfo (B3) ---"
+  adb shell dumpsys meminfo "$PKG" | grep -E "TOTAL|PSS" || echo "UNAVAILABLE"
+  echo ""
+  echo "--- Battery Status ---"
+  adb shell dumpsys battery || echo "UNAVAILABLE"
+  echo ""
+  echo "--- Wakeups / Alarms (B2) ---"
+  adb shell dumpsys alarm | grep -i mobileopt || echo "NONE_OR_UNAVAILABLE"
+  echo ""
+  echo "--- GfxInfo Framestats (B9) ---"
+  adb shell dumpsys gfxinfo "$PKG" framestats || echo "UNAVAILABLE"
+  echo ""
+  echo "--- DB Size (B6, debug only) ---"
+  adb shell run-as "$PKG" ls -l databases/ || echo "UNAVAILABLE"
+} > "$OUT_FILE"
+
+echo "Gate B snapshot written to $OUT_FILE"

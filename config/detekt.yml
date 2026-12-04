@@ -1,0 +1,22 @@
+# detekt configuration (docs/07 Phase 1 static analysis).
+# Merged over the bundled defaults (buildUponDefaultConfig = true in root build.gradle.kts).
+build:
+  maxIssues: 0
+
+naming:
+  FunctionNaming:
+    # Jetpack Compose requires PascalCase composable function names.
+    ignoreAnnotated:
+      - 'Composable'
+
+style:
+  MagicNumber:
+    # Thresholds are declared as named constants (docs/02 §6.1, docs/06 §5);
+    # palette literals are suppressed at file level in Color.kt.
+    ignoreConstantDeclaration: true
+    ignorePropertyDeclaration: true
+
+complexity:
+  # Screens grow with their phase; thresholds stay at defaults otherwise.
+  LongMethod:
+    threshold: 80

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
@@ -30,6 +31,10 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    buildFeatures {
+        compose = true
+    }
 }
 
 dependencies {
@@ -38,4 +43,17 @@ dependencies {
     implementation(project(":core:domain"))
     implementation(project(":data:local"))
     implementation(project(":data:android"))
+
+    // AndroidX / Compose only — no third-party SDKs (ADR-020).
+    implementation(platform(libs.compose.bom))
+    implementation(libs.material3)
+    implementation(libs.material.icons.core)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.core.ktx)
+    implementation(libs.ui)
+    implementation(libs.ui.tooling.preview)
+    debugImplementation(libs.ui.tooling)
+
+    testImplementation(libs.junit)
 }

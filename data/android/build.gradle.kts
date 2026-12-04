@@ -25,4 +25,6 @@ dependencies {
     // Standard collectors implement domain interfaces (docs/02 §9).
     implementation(project(":core:model"))
     implementation(project(":core:domain"))
+    implementation(project(":data:local"))
+    testImplementation(libs.junit)
 }
