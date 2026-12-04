@@ -1,0 +1,29 @@
+# Gradle
+.gradle/
+build/
+
+# Android Studio / IDE
+.idea/
+*.iml
+.DS_Store
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing secrets — never commit (docs/09)
+*.keystore
+*.jks
+keystore.properties
+
+# Build artifacts — never commit (docs/09)
+*.apk
+*.aab
+*.ap_
+
+# Benchmark outputs may contain device serials (docs/09)
+bench/
+benchmark-results/
+
+# OS
+Thumbs.db

@@ -1,0 +1,545 @@
+MOBILE OPTIMIZATION DAEMON
+Intelligent Battery Management & Hardware Monitoring System
+
+Project Design and Technical Specification
+
+Platform: Android
+Primary objective: Reduce screen-off battery drain and improve resource efficiency
+Deployment models: Standard Android application and privileged system daemon
+Document type: Project Proposal and Technical Design
+
+1. Executive Summary
+
+Modern smartphones perform numerous tasks in the background, including synchronization, notifications, network communication, location updates and scheduled computation. These activities can consume energy even when the screen is turned off.
+
+The Mobile Optimization Daemon is proposed as an intelligent monitoring and optimization system that provides detailed visibility into available hardware metrics and identifies opportunities to reduce unnecessary battery consumption.
+
+Inspired by hardware monitoring utilities such as HWiNFO, the system combines battery analytics, CPU and GPU monitoring where supported, thermal management, memory statistics, background activity diagnostics and adaptive optimization.
+
+The system will use a modular architecture that separates telemetry collection, analysis, optimization decisions and the user interface. It will support a standard Android mode and an optional privileged mode for compatible rooted devices or custom ROMs.
+
+The primary objective is not to terminate every background process, but to identify unnecessary resource consumption and apply safe, measurable and reversible optimizations.
+
+2. Problem Statement
+
+Smartphones continue to perform background operations even when users are not actively interacting with them. Depending on the application, operating system and device configuration, these operations may increase battery consumption, generate unnecessary wakeups, consume memory and network resources, and contribute to thermal buildup.
+
+Existing Android settings provide useful battery information and power-saving features, but users may lack a unified view of hardware telemetry, screen-off drain patterns and potential causes of inefficient resource usage.
+
+Furthermore, ordinary applications have limited access to system-wide process information and privileged hardware controls. Consequently, a third-party application cannot independently control every background process or modify all hardware power-management parameters.
+
+The proposed Mobile Optimization Daemon addresses these challenges through a unified monitoring dashboard, screen-off battery analysis, thermal and resource diagnostics, and an optimization engine that recommends or executes actions permitted by the operating system.
+
+3. Project Objectives
+Monitor available battery, charging, thermal, CPU and memory metrics.
+Provide a centralized hardware monitoring dashboard.
+Measure screen-off battery drain and identify abnormal consumption patterns.
+Analyze available application activity and system telemetry.
+Detect potentially inefficient background behavior.
+Provide safe and explainable optimization recommendations.
+Reduce the monitoring system's own battery consumption through adaptive sampling.
+Evaluate optimization effectiveness using repeatable before-and-after measurements.
+Support capability detection for different Android versions and device manufacturers.
+Provide an extensible architecture for future privileged system integration.
+4. Proposed Features
+4.1 Battery Intelligence
+Battery charge percentage and charging state.
+Voltage, temperature and current where available.
+Battery health information where the device exposes reliable data.
+Charge and discharge history.
+Estimated screen-off drain in percentage per hour.
+Overnight battery consumption reports.
+Charging and thermal trend analysis.
+
+Battery degradation, cycle count and remaining capacity must be identified as unavailable or estimated when the device does not expose trustworthy measurements.
+
+4.2 CPU and GPU Monitoring
+Available CPU utilization and load statistics.
+CPU frequency and per-core activity where accessible.
+Memory utilization and system memory pressure.
+GPU utilization and frequency where supported by the hardware.
+Historical resource utilization charts.
+Detection of sustained high-load conditions.
+
+GPU temperature, per-process CPU consumption and detailed energy attribution cannot be guaranteed across all Android devices.
+
+4.3 Thermal Management
+Battery temperature monitoring.
+Available device thermal sensors.
+Android thermal status.
+Detection of sustained thermal stress.
+Thermal alerts and historical trends.
+Recommendations to reduce heavy workloads when appropriate.
+
+The system must never override Android's thermal protection mechanisms.
+
+4.4 Background Activity Diagnostics
+Optional application usage history.
+Correlation between available activity events and battery drain.
+Identification of suspicious or unusual activity patterns.
+Recommendations for reviewing application battery settings.
+Reports that distinguish confirmed observations from suspected causes.
+
+The system must not claim that an application is responsible for battery drain without sufficient evidence.
+
+4.5 Intelligent Optimization
+Balanced operating profile.
+Battery Saver profile.
+Overnight monitoring profile.
+Adaptive telemetry sampling.
+User-approved power-saving changes.
+Guided access to Android battery and application settings.
+Before-and-after effectiveness reports.
+5. System Architecture
+
+The proposed architecture contains six primary layers.
+
+Layer 1: Hardware and operating system
+
+Provides the battery, processor, memory, thermal sensors and system services available on the target device.
+
+Layer 2: Telemetry collection
+
+Collects metrics through Android framework APIs and, in privileged deployments, approved system interfaces.
+
+Layer 3: Analysis engines
+
+Separate modules analyze battery behavior, thermal conditions, available CPU/GPU statistics, memory pressure and application activity.
+
+Layer 4: Optimization decision engine
+
+Evaluates observations, identifies likely causes, selects permitted actions and tracks their results.
+
+Layer 5: Optimization execution
+
+Applies supported changes, presents recommendations or opens relevant system settings for user approval.
+
+Layer 6: User interface and analytics
+
+Displays live telemetry, historical charts, alerts, optimization controls and diagnostic reports.
+
+The architecture must remain modular so that unsupported features can be disabled without affecting the rest of the application.
+
+6. Android APIs and Technologies
+Component	Technology
+Application language	Kotlin
+User interface	Jetpack Compose and Material 3
+Application architecture	MVVM and repository pattern
+Battery monitoring	BatteryManager
+Power and thermal status	PowerManager
+Application activity	UsageStatsManager
+Memory and process information	ActivityManager
+Sensor access	SensorManager
+Deferred background work	WorkManager and JobScheduler
+Local storage	Room
+Asynchronous processing	Kotlin coroutines and Flow
+Historical analytics	Custom Compose Canvas sparklines in the MVP; any third-party charting library requires an ADR with a dependency justification
+Diagnostic testing	ADB and Battery Historian
+Privileged deployment	AOSP services, power HAL and supported kernel interfaces
+Data access classifications
+
+Every metric should be classified using exactly one of the following seven statuses. This list is normative and must stay identical to AvailabilityStatus in docs/03_capability_matrix.md and docs/04_data_model_and_interfaces.md.
+
+Available: Directly obtained from an accessible system interface.
+Estimated: Calculated using a documented estimation method.
+Permission required: Requires a user-granted permission or special access.
+Privileged: Requires the selected privileged/system deployment.
+Stale: A last reading exists but is outside its freshness window.
+Invalid: The reading failed validation (range, unit, NaN/infinity, timestamp).
+Unsupported: Not exposed by the device or not verified on this device.
+
+This classification prevents misleading telemetry and improves user trust. Unavailable values must be represented as null plus a status; they must never be displayed as zero.
+
+7. Screen-Off Battery Optimization Strategy
+
+The screen-off drain analyzer is the central feature of the project.
+
+Step 1: Establish a baseline
+
+Record battery level, charging state, temperature and other supported metrics during comparable idle periods.
+
+Step 2: Detect screen-off periods
+
+Identify relevant screen-state transitions when observable and use deferred processing rather than continuously polling the device.
+
+Step 3: Estimate battery drain
+
+Calculate approximate drain rates over sufficiently long intervals. Exclude or separately analyze charging periods and flag readings affected by measurement uncertainty.
+
+Step 4: Identify possible causes
+
+Correlate the drain with available application activity, system conditions, thermal trends and user observations.
+
+Step 5: Recommend an intervention
+
+Suggest appropriate battery settings, a supported power-saving mode or a change to the daemon's own monitoring behavior.
+
+Step 6: Verify the outcome
+
+Compare equivalent idle periods and report whether consumption improved, remained unchanged or could not be conclusively evaluated.
+
+The system should minimize its own wakeups and avoid permanent wake locks for continuous monitoring.
+
+8. Deployment Models
+Mode A: Standard Android Application
+
+This is the recommended initial implementation.
+
+Capabilities include available hardware telemetry, battery history, optional application usage analysis, thermal monitoring and guided optimization.
+
+Limitations include restricted access to other applications' internal processes, kernel power settings and system-wide controls.
+
+Mode B: Privileged System Daemon
+
+This mode targets compatible rooted devices, custom ROMs or manufacturer-integrated system software.
+
+Depending on the device, it may support additional CPU counters, thermal sensors, wakeup diagnostics and authorized power-management controls.
+
+Root access alone does not guarantee access to every metric or control. SELinux policies, kernel interfaces, vendor implementations and Android framework restrictions must be considered.
+
+The two modes should share a common data model and dashboard while exposing different capabilities according to actual permissions.
+
+9. Optimization Safety Principles
+
+The system must prioritize device stability, user control and measurable results.
+
+Do not indiscriminately kill background applications.
+Preserve essential notifications and communication.
+Do not disable security-critical or system-critical services.
+Avoid unnecessary network requests and frequent polling.
+Prefer reversible and user-approved changes.
+Respect Android Doze, App Standby and thermal-management mechanisms.
+Clearly communicate permissions and potential side effects.
+Keep sensitive telemetry local unless the user explicitly enables data sharing.
+Distinguish measured data from estimates and hypotheses.
+10. Implementation Roadmap
+Phase 1: Hardware Dashboard
+
+Implement battery, charging, temperature, memory and available thermal metrics.
+
+Deliverable: A working Android dashboard with device capability detection.
+
+Phase 2: Battery History
+
+Create local telemetry storage, discharge calculations, screen-off period tracking and overnight reports.
+
+Deliverable: Historical battery analytics.
+
+Phase 3: Background Activity Diagnostics
+
+Add optional Usage Access, available usage events and evidence-based diagnostic recommendations.
+
+Deliverable: Battery-drain investigation workflow.
+
+Phase 4: Optimization Engine
+
+Implement operating profiles, adaptive sampling, safe recommendations and supported system-setting integrations.
+
+Deliverable: User-controlled optimization.
+
+Phase 5: Testing and Validation
+
+Evaluate idle drain, monitoring overhead, thermal behavior, device stability and optimization outcomes on physical Android devices.
+
+Deliverable: Repeatable performance measurements.
+
+Phase 6: Privileged Integration
+
+For a selected compatible device, investigate deeper hardware access, system services, power HAL integration and permitted kernel interfaces.
+
+Deliverable: A separate privileged prototype with device-specific capabilities.
+
+11. Testing and Success Criteria
+
+The project should be evaluated using repeatable tests.
+
+Metric	Evaluation
+Screen-off drain	Compare battery consumption per hour under equivalent conditions
+Monitoring overhead	Measure the daemon's CPU activity, wakeups and network use
+Thermal behavior	Confirm that monitoring and optimization do not worsen thermal conditions
+Diagnostic accuracy	Validate suspected causes against available evidence
+Device stability	Check for crashes, unexpected restrictions and notification disruptions
+Optimization effectiveness	Compare multiple baseline and intervention periods
+Telemetry quality	Verify units, sensor availability and estimation labels
+
+No fixed battery-saving percentage should be promised before real-device testing. Results depend on hardware, firmware, connectivity, installed applications and usage conditions.
+
+12. Risks and Limitations
+
+Operating-system restrictions: Standard applications cannot freely manage all other applications or system processes.
+
+Hardware differences: Sensors and performance counters vary by manufacturer and device.
+
+Measurement uncertainty: Battery percentage changes are coarse measurements and do not directly reveal exact power consumption.
+
+Monitoring overhead: Excessive polling may increase the very drain the project aims to reduce.
+
+False attribution: Correlation between application activity and battery drain does not always establish causation.
+
+Privileged integration: Rooted and custom-ROM deployments require additional security, compatibility and maintenance work.
+
+These limitations should be addressed through capability detection, conservative optimization, clear confidence labels and repeatable validation.
+
+13. Future Enhancements
+Personalized idle-drain anomaly detection.
+Adaptive sampling based on device activity.
+Device-specific hardware profiles.
+Improved energy attribution on supported devices.
+Long-term battery degradation analysis where trustworthy data is available.
+OEM or custom-ROM integration.
+Automated comparisons between optimization profiles.
+Explainable recommendations based on historical measurements.
+14. Conclusion
+
+The Mobile Optimization Daemon aims to unify hardware monitoring, battery analytics and intelligent resource management in a single Android-focused solution.
+
+Its strongest differentiator is a closed-loop optimization process: observe device behavior, identify possible inefficiencies, apply safe interventions and verify the results.
+
+Beginning with a standard Android application provides a practical foundation for collecting data and validating the user experience. A separate privileged implementation can subsequently extend hardware access and optimization capabilities on supported devices.
+
+The long-term goal is a reliable, low-overhead mobile intelligence system that helps users understand battery consumption and make evidence-based improvements without compromising normal smartphone operation.
+
+References
+Android BatteryManager: https://developer.android.com/reference/android/os/BatteryManager
+Android PowerManager: https://developer.android.com/reference/android/os/PowerManager
+Android UsageStatsManager: https://developer.android.com/reference/android/app/usage/UsageStatsManager
+Android Power Management: https://developer.android.com/topic/performance/power
+Android Power Testing: https://developer.android.com/topic/performance/power/test-power
+Battery Historian: https://developer.android.com/topic/performance/power/battery-historian
+
+15. REVISION 1.1 — LOW-OVERHEAD OPERATION, OLD-PHONE RESPONSIVENESS AND CAPABILITY SEPARATION
+
+Status: This revision extends and clarifies the original specification. Where this revision is more specific than Sections 4–12, use the requirements in this revision as the implementation baseline.
+
+15.1 Revised Primary Objective
+
+The Mobile Optimization Daemon must improve device responsiveness and help reduce avoidable background resource consumption, especially on older Android phones with limited RAM or slower storage, while keeping the optimizer's own CPU, memory, wakeups, storage writes and network use as low as practical.
+
+The application must use adaptive, event-driven monitoring with minimal idle activity. It must not run a continuous high-frequency polling loop merely to keep itself alive. The product must not promise literally zero battery use: any installed software can have some overhead. The measurable goal is to minimize and quantify that overhead.
+
+The system must use evidence-based cleanup. It must never kill a process solely because it is present in memory, appears in a process list, or is classified as sleeping/cached. A process may be considered for intervention only when available evidence supports a real resource problem and the action is permitted by the active deployment model.
+
+15.2 Core Design Principles
+
+- Idle-first: when the user is not viewing the dashboard and no diagnostic session is active, stop UI updates and reduce collection to justified events or sparse checkpoints.
+- Event-driven where possible: use supported battery, screen, thermal and lifecycle events; use WorkManager/JobScheduler for deferrable work rather than a permanent polling service.
+- Adaptive sampling: sampling frequency must respond to foreground state, resource pressure, thermal status, battery state, confidence and monitoring overhead.
+- Self-budgeting: the optimizer must measure its own CPU activity, memory footprint, wakeups where observable, storage writes and network use. If its overhead exceeds configured limits, reduce sampling or suspend nonessential work.
+- Evidence before action: separate observations, hypotheses and confirmed causes. Low-confidence evidence must result in advice or further observation, not destructive cleanup.
+- Reversible and bounded actions: prefer user-approved, reversible actions. Any privileged action must have explicit preconditions, an audit record, failure handling and a safe fallback.
+- Capability-aware operation: features must be enabled only when the current device, Android version, permissions and deployment mode support them.
+- Preserve usability: prioritize foreground responsiveness and essential communications. Do not indiscriminately terminate applications or disable security-critical/system-critical services.
+
+16. DEPLOYMENT MODES AND CAPABILITY BOUNDARIES
+
+16.1 Mode A — Standard Android Application (No Root)
+
+The standard application must work without root access or system-image modification. It may use public Android APIs and explicitly granted special access.
+
+Permitted capabilities, subject to Android version and device support:
+- Read exposed battery status, charge level, voltage and temperature using BatteryManager and supported battery properties.
+- Read available memory and app-process information through ActivityManager and other public APIs.
+- Read Android thermal status and exposed thermal information where available.
+- Record the application's own lifecycle and resource usage.
+- Use optional Usage Access, after the user explicitly enables it, for the usage events and history Android exposes.
+- Store local telemetry and historical summaries using Room.
+- Run deferrable work through WorkManager/JobScheduler and react to supported events.
+- Open relevant Android settings pages and provide guided instructions for app battery restrictions, background permissions and Battery Saver.
+- Stop or reduce the optimizer's own work immediately when it is unnecessary.
+
+Standard-mode restrictions:
+- Do not claim unrestricted access to every other application's CPU time, internal processes, wake locks, network activity or exact battery consumption.
+- Do not claim that a normal app can freely kill arbitrary other applications or force Android to keep them stopped.
+- Do not change system-wide CPU governors, kernel parameters, power HAL settings or protected system properties.
+- Do not bypass Android background execution, permission or thermal-management policies.
+- Show unsupported or permission-gated metrics honestly; never represent unavailable data as zero.
+
+16.2 Mode B — Privileged Deployment
+
+The privileged mode is a separate deployment target for a compatible rooted device, custom ROM or manufacturer/system-image integration. It may add approved system interfaces, but root alone does not guarantee access to every resource or control.
+
+Potential capabilities, only when explicitly supported and authorized on the target device:
+- Additional process, CPU, frequency, memory-pressure, wakeup or thermal telemetry from approved interfaces.
+- Selected process termination or other process-management operations under a documented policy.
+- Selected power-management controls exposed through approved system services, vendor interfaces or kernel interfaces.
+- Device-specific diagnostics that are unavailable to ordinary apps.
+
+Privileged-mode prerequisites:
+- A declared deployment model: system/privileged app, root-launched service, or another documented integration. These are not interchangeable.
+- A device and Android-version compatibility matrix.
+- Explicit SELinux, permission, ownership and interface requirements for every privileged capability.
+- A narrow authenticated IPC interface between UI and privileged service.
+- An allowlist of supported operations; never expose arbitrary root-shell command execution to the UI.
+- Input validation, authorization checks, audit logs with sensitive data redacted, crash handling and a recovery path.
+- No overriding of Android thermal safety protections or disabling of security-critical services.
+
+16.3 Shared Architecture
+
+Both modes must share the same domain models, capability registry, analysis rules, optimization policy definitions, local history format and UI. Data collection and action execution must be implemented behind separate adapters. A missing privileged adapter must not prevent the standard application from starting or functioning.
+
+17. REVISED TECHNICAL ARCHITECTURE
+
+Layer 1 — Android Device and System Interfaces
+BatteryManager, PowerManager, ActivityManager, supported thermal APIs, usage events, optional privileged interfaces and device-specific approved sources.
+
+Layer 2 — Capability Registry
+At startup and after relevant permission or system changes, register each metric/action as Available, Estimated, Permission Required, Privileged or Unsupported. Also record source, units, collection limitations and whether the capability is safe to use in the current mode.
+
+Layer 3 — Low-Overhead Collectors
+Use event listeners and lifecycle callbacks when available. Collectors must support start/stop, adaptive intervals, cancellation and stale-data detection. Do not use permanent wake locks to keep monitoring alive. Do not run continuous polling when no decision depends on new data.
+
+Layer 4 — Normalization and Data Quality
+Normalize units, timestamp every sample, validate ranges, detect duplicate/stale values and represent missing readings explicitly. Keep observed measurements separate from estimates and hypotheses.
+
+Layer 5 — Local Telemetry Store
+Use Room for compact records, aggregation and retention. Batch non-urgent writes. Bound database size, handle migrations and storage exhaustion, and provide user-controlled export and deletion. Telemetry stays local by default.
+
+Layer 6 — Analysis and Evidence Engine
+Evaluate sustained CPU load, memory pressure, thermal stress, battery-drain trends and available background activity. Use time windows, thresholds with hysteresis and confidence labels to avoid reacting to transient spikes. Correlation must not be presented as proof of causation.
+
+Layer 7 — Optimization Policy Engine
+Determine whether a recommendation/action is relevant, safe, supported and authorized. The policy engine must not execute system actions directly. It produces a typed action request with reason, evidence, confidence, preconditions, expected effect and rollback/failure behavior.
+
+Layer 8 — Execution Adapters
+Standard adapter: display guidance, open supported settings and control the optimizer's own work. Privileged adapter: execute only allowlisted operations explicitly supported by the target build and device. Every action must return a result or an explicit unsupported/denied/failure status.
+
+Layer 9 — UI and Reporting
+Display available metrics, capability status, evidence, confidence, applied actions, failures, before/after results and the optimizer's own overhead. Avoid animated or frequently refreshing dashboards when the UI is not visible.
+
+18. ADAPTIVE AND EVENT-DRIVEN MONITORING POLICY
+
+18.1 Operating States
+
+- Foreground Dashboard: collect only the data needed for visible charts and user-requested diagnostics. Sampling may be more frequent, but must remain bounded.
+- Active Diagnostic Session: temporarily increase sampling for a defined duration, explain the additional battery cost, and stop automatically at session end.
+- Background/Idle: stop UI refresh and high-frequency polling. Use supported events and sparse, deferrable checkpoints only where they add value.
+- Low Battery or Thermal Stress: reduce nonessential collection and analytics. Never worsen thermal stress to obtain more telemetry.
+- Resource Pressure: collect a bounded diagnostic window, analyze the evidence, then back off. Do not run an endless watchdog loop.
+- App Process Restart/Reboot: recover from persisted state, identify gaps, and do not fabricate samples for periods when the app was not running.
+
+18.2 Sampling Rules
+
+- No fixed high-frequency polling loop as the default.
+- Prefer callbacks/events for state changes when Android exposes them.
+- Use WorkManager/JobScheduler for deferrable work; do not promise exact timing or continuous execution.
+- Use monotonic elapsed time for interval calculations and wall-clock timestamps for user-facing history; detect clock changes.
+- Increase sampling only when an active diagnostic question requires it and the expected value exceeds the overhead.
+- Use hysteresis and minimum observation windows before entering or leaving resource-pressure states.
+- If self-overhead exceeds the tested budget, reduce frequency, batch writes, disable optional collectors or pause nonessential work.
+- Never use a persistent notification or foreground service solely to defeat normal background limits.
+
+19. EVIDENCE-BASED CLEANUP AND OLD-PHONE RESPONSIVENESS
+
+19.1 Do Not Treat Cached Memory as Waste
+
+Android may keep cached processes in RAM to speed up app launches and reclaim them when needed. A cached/sleeping process is not, by itself, proof of active battery drain or a cause of lag. Blind process killing may cause cold starts, extra CPU and storage activity, notification delays or repeated restarts. The product must not implement a generic “kill all background apps” button as its default optimization strategy.
+
+19.2 Evidence Signals
+
+Use only signals available to the current deployment, and label limitations:
+- Sustained CPU activity across a minimum observation window, rather than a one-time spike.
+- Repeated wakeups or background execution indicators where actually observable.
+- Memory pressure and reclaim/low-memory evidence where exposed.
+- Thermal status and sustained temperature trends.
+- Battery discharge trends across sufficiently long, comparable intervals.
+- Available usage/activity events and user-confirmed symptoms.
+- Whether the candidate process is foreground, perceptible, playing audio, using navigation, handling calls, supporting notifications, or otherwise essential, where that information can be reliably established.
+
+19.3 Decision Policy
+
+- If the optimizer itself is the source of load, reduce or suspend its own work first.
+- If evidence is weak or attribution uncertain, continue bounded observation or provide a recommendation; do not terminate the candidate process.
+- In standard mode, use guided settings and user-approved actions. Do not claim arbitrary process-kill capability.
+- In privileged mode, process termination may be considered only when the target device supports it, policy authorizes it, resource pressure is demonstrated, and the target is not protected by the policy.
+- Protect foreground and user-visible work, calls, alarms, accessibility functions, device/security services and other explicitly protected categories. Because exact classification may be unavailable, uncertainty must fail safe: do not kill.
+- Apply rate limits and cooldowns to prevent repeated kill/restart cycles.
+- Record the evidence, reason, target, deployment mode, action result and post-action measurements. Provide a way to disable automatic interventions.
+- Verify whether responsiveness/resource use improved. If not, stop repeating the action and revise the diagnosis.
+
+19.4 Old-Phone Performance Profile
+
+The profile should prioritize foreground responsiveness, low memory footprint, reduced monitoring overhead, minimal unnecessary writes, and detection of sustained pressure. It must not promise to increase physical RAM, bypass hardware limits, or guarantee a particular speed improvement. Performance should be validated on representative low-memory devices.
+
+20. SECURITY, PRIVACY AND FAILURE SAFETY
+
+- Request only permissions needed for an enabled feature and explain why each is needed.
+- Usage Access must be optional and user-granted; the app must remain useful without it.
+- Keep telemetry local by default. Do not collect app content, credentials or unrelated personal data.
+- Separate UI, policy evaluation and privileged execution. Treat all IPC input as untrusted.
+- The privileged service must expose typed, allowlisted operations rather than arbitrary shell commands.
+- Validate caller identity, authorization, arguments and device capability before every privileged operation.
+- Use least privilege and the narrowest available system interface. Document SELinux and permission requirements per target device.
+- Never disable Android thermal protections, core security controls, or essential system services.
+- On crash, malformed input, unknown state, failed rollback or uncertain target classification, fail safely and stop automatic intervention.
+- Provide an emergency disable/safe mode and clear logs that avoid exposing sensitive information.
+
+21. MEASURABLE SUCCESS CRITERIA
+
+No fixed savings percentage is guaranteed. Establish baseline results on physical devices and publish the test conditions.
+
+- Optimizer overhead: CPU time, memory footprint, wakeups where observable, storage writes and network bytes during foreground, background and overnight idle states.
+- Idle behavior: confirm that high-frequency polling, dashboard refresh and nonessential work stop when not needed.
+- Battery drain: compare percentage-point change per hour over sufficiently long, comparable screen-off periods; label this as an estimate, not exact energy use.
+- Responsiveness: measure app launch/cold-start and warm-start time, interaction latency and workload completion on representative older devices.
+- Memory behavior: observe memory pressure and app reload/restart frequency rather than treating free RAM alone as the goal.
+- Cleanup precision: measure how often an intervention is supported by evidence and how often it causes an unwanted restart or lost functionality.
+- Safety regressions: track notification delays, missed alarms/calls, app crashes, thermal worsening and unintended restrictions.
+- Data quality: track valid-sample coverage, stale readings, missing intervals and unsupported capabilities.
+- Repeatability: run multiple baseline and intervention trials under documented conditions and report variability.
+
+Testing must include permission revocation, Doze/background restrictions, process death, reboot, clock changes, unavailable sensors, low battery, thermal stress, storage exhaustion, malformed IPC requests, privileged-service failure and OS updates.
+
+22. IMPLEMENTATION ACCEPTANCE GATES
+
+Gate A — Standard baseline: dashboard works without root; unsupported data is handled correctly; no continuous high-frequency idle polling; telemetry is stored locally.
+
+Gate B — Idle overhead: measurements demonstrate bounded CPU, memory, wakeup, write and network overhead in foreground/background/idle states. Limits are set from device testing rather than invented universal values.
+
+Gate C — Evidence engine: transient spikes do not trigger cleanup; low-confidence causes result in observation or advice; cached status alone never triggers termination.
+
+Gate D — Standard optimization: actions are limited to the optimizer's own work and supported user-guided settings; permission denial does not break core functionality.
+
+Gate E — Privileged security: only documented, allowlisted actions can be invoked; caller authorization, validation, logging, failure handling and safe mode are tested.
+
+Gate F — Device validation: each supported device/build has a capability profile and repeatable performance results. Unsupported devices fall back to standard mode without crashing.
+
+23. REVISED IMPLEMENTATION PRIORITY
+
+Phase 0: Capability registry, shared metric schema, threat model and device compatibility matrix.
+Phase 1: Minimal-overhead standard dashboard and self-monitoring.
+Phase 2: Local history, interval-quality handling and screen-off drain estimation.
+Phase 3: Evidence-based resource diagnostics and optional Usage Access.
+Phase 4: Safe optimization policies, user-guided settings and adaptive sampling.
+Phase 5: Old-phone responsiveness and monitoring-overhead benchmark suite.
+Phase 6: Separate privileged prototype for one explicitly supported device/build.
+Phase 7: Security review, regression testing, compatibility expansion and maintenance process.
+
+24. REVISED CONCLUSION
+
+The Mobile Optimization Daemon is a capability-aware monitoring and optimization platform, not a blind task killer. Its standard Android build must minimize its own background activity and provide reliable, honest diagnostics within public API restrictions. Its privileged build may offer additional telemetry and narrowly scoped system actions only where the target device and deployment model explicitly support them.
+
+The defining behavior is adaptive, event-driven, low-overhead monitoring; evidence-based diagnosis; conservative and reversible intervention; and measurable verification of outcomes. The system must prioritize old-phone responsiveness while preserving essential functionality, Android power management, thermal safety and user control.
+
+25. DOCUMENT HIERARCHY AND NORMATIVE REFERENCES
+
+This file (source/Mobile_Optimization_Daemon_Revised_Specification.txt) is the single canonical copy of the product specification. Do not create additional copies; link to this path instead.
+
+Order of precedence when documents disagree, highest first:
+
+1. docs/08_decisions_and_open_questions.md — recorded decisions (ADR-001+) override general prose.
+2. This specification, including Revision 1.1.
+3. docs/01..09 — derived implementation documents; they refine, they do not contradict.
+4. prompts/ — workflow aids only, never a source of requirements.
+
+Normative implementation documents:
+
+- docs/01_product_requirements.md — scope and the FR-01..FR-12 requirement set plus the FR traceability matrix.
+- docs/02_system_architecture.md — layers, MVP module split, default analysis thresholds.
+- docs/03_capability_matrix.md — the seven availability statuses and permission UX.
+- docs/04_data_model_and_interfaces.md — Kotlin contracts, drain-interval algorithm, Room schema, retention defaults.
+- docs/05_security_privacy_threat_model.md — threats, controls, distribution and data-handling policy.
+- docs/06_testing_and_benchmarks.md — measurement toolchain, numeric budgets, labeled test set, release gates A-F.
+- docs/07_implementation_roadmap.md — phased plan, MVP scope cut, exit gates.
+- docs/09_developer_working_agreement.md — coding, git and reporting rules.
+
+Any change to a requirement, gate, budget or decision must be made in the owning document and reflected in docs/01 section 10 (traceability matrix) in the same change.
