@@ -159,7 +159,7 @@ Targets for Gate C:
 | Device A | Old-phone target (required) | _fill in_ | 8–11 target | 2–4 GB | |
 | Device B | Modern reference (required) | _fill in_ | 12+ | any | |
 | Device C | OEM diversity (optional) | _fill in_ | | | |
-| Emulator | CI / unit sanity only | API 26 + API 35 AVDs | 26, 35 | | labeled `EMULATOR` |
+| Emulator | CI / unit sanity only | API 26 + API 35 AVDs (`pbl_api26`, `pbl_api35`) | 26, 35 | | ✅ install + launch validated 2026-12-04, no crashes — labeled `EMULATOR` |
 
 Phase 0 does not exit until Device A and Device B rows are filled (docs/07 Phase 0 exit gate).
 

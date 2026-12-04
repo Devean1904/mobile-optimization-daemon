@@ -24,6 +24,57 @@ Definition of MVP: a sideloadable APK that shows capability-aware telemetry, sto
 
 **Exit gate:** clean baseline build in CI; ADR-007 package installed on Device A (`adb shell pm list packages`); docs/06 §7 device table has Device A and Device B filled; no undecided item from docs/08 Part 3 blocks Phase 1.
 
+### Phase 0 log
+
+**Recorded:** 2026-12-04 · Windows 11 · local JDK 21 (Oracle 21.0.12), build targets 17 per ADR-005; CI uses Temurin 17.
+
+**Build files created**
+
+| File | Purpose |
+|---|---|
+| `settings.gradle.kts` | Exactly the five ADR-006 modules (ADR-006 validation) |
+| `build.gradle.kts` | Root plugin declarations (`apply false`) |
+| `gradle.properties` | JVM args, parallel + build cache, AndroidX |
+| `gradle/libs.versions.toml` | Version catalog (ADR-005): AGP 8.7.3, Kotlin 2.0.21, JUnit 4.13.2; Compose BOM 2024.09.03 declared for Phase 1 |
+| `gradlew` / `gradlew.bat` / `gradle/wrapper/*` | Gradle 8.9 wrapper |
+| `app/` build file, manifest, `MainActivity` | Application module with launcher activity (plain `Activity`; Compose arrives in Phase 1) |
+| `core/model`, `core/domain` build files | Pure Kotlin JVM modules; `:core:domain` carries the first unit test |
+| `data/local`, `data/android` build files + manifests | Android library modules |
+
+**Package name:** `com.pbl.mobileopt` (ADR-007), versionName `0.1.0` / versionCode 1. Verified with `aapt dump badging` → `package: name='com.pbl.mobileopt' … sdkVersion:'26' targetSdkVersion:'35'`.
+
+**Commands run and actual results (local, Windows):**
+
+| Command | Result |
+|---|---|
+| `gradlew.bat assembleDebug` | BUILD SUCCESSFUL → `app/build/outputs/apk/debug/app-debug.apk` (794.6 KB) |
+| `gradlew.bat test` | BUILD SUCCESSFUL → `:core:domain:test` executed: 1 test, 0 failures, 0 errors |
+| `gradlew.bat lintDebug` | BUILD SUCCESSFUL → 0 errors, 17 warnings |
+
+**Lint warnings accepted at Phase 0:** `OldTargetApi` (targetSdk pinned to 35 by ADR-005), `AndroidGradlePluginVersion`/`GradleDependency` (AGP 8.7.3, Kotlin 2.0.21, Compose BOM pinned by ADR-005), `MissingApplicationIcon` (icon belongs to the Phase 1 design system).
+
+**CI change:** the provided workflow ran `./gradlew testDebugUnitTest`, which does not exist in the pure-Kotlin JVM modules (`:core:model`, `:core:domain`) — their tests would silently never run. Changed to `./gradlew test` (umbrella: JVM `test` + Android `testDebugUnitTest`/`testReleaseUnitTest`); docs/09 command table and the continuous-tasks line above were updated to match.
+
+**Known issues / environment notes:**
+- SDK warning "SDK XML versions up to 3 … version 4" — installed cmdline-tools older than the installed package metadata; harmless, update when convenient.
+- `local.properties` exists locally and is gitignored (docs/09). The audit PDF at the repository root is an untracked submission artifact, not a build input.
+- First CI run on GitHub still needs to be observed (workflow activates now that `settings.gradle.kts` exists).
+
+**Emulator validation (ADR-005): ✅ passed 2026-12-04** (WHPX-accelerated, x86_64 `google_apis` images):
+
+| AVD | Boot | `adb install -r` | `pm list packages` | Launch | Crash check (logcat) |
+|---|---|---|---|---|---|
+| `pbl_api35` (API 35) | snapshot restore | Success | `package:com.pbl.mobileopt` ✓ | `MainActivity` PID 3406 ✓ | no FATAL EXCEPTION in last 400 lines ✓ |
+| `pbl_api26` (API 26) | cold boot 105 s | Success | `package:com.pbl.mobileopt` ✓ | `MainActivity` PID 3060 ✓ | no FATAL EXCEPTION in last 400 lines ✓ |
+
+Screenshots captured for both runs (local evidence, labeled `EMULATOR` per docs/06 §2 — never satisfies Gate B).
+
+**Exit-gate status:**
+- ✅ Clean baseline build locally (CI wiring ready — first push validates on GitHub).
+- ✅ ADR-007 package validated on API 35 + API 26 emulators (see table above); physical Device A install still required by the gate.
+- ❌ docs/06 §7 Device A / Device B rows — requires physical hardware (open task).
+- ✅ No undecided docs/08 Part 3 item blocks Phase 1 (Q21 package rename is deferred to before external testing per ADR-007; Q4/Q22 are post-MVP per ADR-009/008).
+
 ## Phase 1 — App skeleton and design system
 
 **Tasks**
