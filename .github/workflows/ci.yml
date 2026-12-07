@@ -7,8 +7,8 @@ on:
 
 jobs:
   build-and-test:
-    # Skips until the Android project exists (Phase 0 of docs/07_implementation_roadmap.md).
-    if: ${{ hashFiles('settings.gradle.kts', 'settings.gradle') != '' }}
+    # The Android project exists from Phase 0 (docs/07_implementation_roadmap.md) onward;
+    # the former hashFiles() guard was invalid at job level and failed every run before a job started.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,10 +32,9 @@ jobs:
       - name: Lint
         run: ./gradlew lintDebug
 
-      - name: Static analysis (add ktlint/detekt in Phase 1, then enable)
-        run: |
-          if ./gradlew tasks --all | grep -q "ktlintCheck"; then ./gradlew ktlintCheck; fi
-          if ./gradlew tasks --all | grep -q "detekt"; then ./gradlew detekt; fi
+      - name: Static analysis
+        # Same commands as the local equivalents in docs/09 (ktlint + detekt since Phase 1).
+        run: ./gradlew ktlintCheck detekt
 
       - name: Upload reports
         if: always()
