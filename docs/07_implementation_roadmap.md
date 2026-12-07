@@ -58,7 +58,7 @@ Definition of MVP: a sideloadable APK that shows capability-aware telemetry, sto
 **Known issues / environment notes:**
 - SDK warning "SDK XML versions up to 3 … version 4" — installed cmdline-tools older than the installed package metadata; harmless, update when convenient.
 - `local.properties` exists locally and is gitignored (docs/09). The audit PDF at the repository root is an untracked submission artifact, not a build input.
-- First CI run on GitHub still needs to be observed (workflow activates now that `settings.gradle.kts` exists).
+- **First CI run observed 2026-12-07:** every earlier run failed before a job started — annotation `Invalid workflow file: .github/workflows/ci.yml#L1 (Line: 11, Col: 9): Unrecognized function: 'hashFiles'` (a job-level `hashFiles()` guard is not valid at job scope). Removed that obsolete guard (the Android project exists since Phase 0), switched the static-analysis step to `./gradlew ktlintCheck detekt`, and tracked `gradlew` as mode `100755` so it is executable on the Linux runner. Run `47732651689` on `52d1a95`: **`build-and-test` passed in 3m58s** — Build debug APK ✓, Unit tests ✓, Lint ✓, Static analysis ✓, Upload reports ✓ (only Node.js 20 / `actions/setup-java@v4` deprecation annotations).
 
 **Emulator validation (ADR-005): ✅ passed 2026-12-04** (WHPX-accelerated, x86_64 `google_apis` images):
 
@@ -70,7 +70,7 @@ Definition of MVP: a sideloadable APK that shows capability-aware telemetry, sto
 Screenshots captured for both runs (local evidence, labeled `EMULATOR` per docs/06 §2 — never satisfies Gate B).
 
 **Exit-gate status:**
-- ✅ Clean baseline build locally (CI wiring ready — first push validates on GitHub).
+- ✅ Clean baseline build locally; GitHub Actions `build-and-test` green as of 2026-12-07 (run `47732651689`).
 - ✅ ADR-007 package validated on API 35 + API 26 emulators (see table above); physical Device A install still required by the gate.
 - ❌ docs/06 §7 Device A / Device B rows — requires physical hardware (open task).
 - ✅ No undecided docs/08 Part 3 item blocks Phase 1 (Q21 package rename is deferred to before external testing per ADR-007; Q4/Q22 are post-MVP per ADR-009/008).
