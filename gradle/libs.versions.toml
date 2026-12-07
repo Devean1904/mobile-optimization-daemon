@@ -6,6 +6,7 @@ composeBom = "2024.09.03"
 activityCompose = "1.9.3"
 lifecycle = "2.8.7"
 coreKtx = "1.15.0"
+kotlinxCoroutines = "1.7.3"
 ktlint = "12.1.2"
 detekt = "1.23.7"
 
@@ -17,6 +18,9 @@ material-icons-core = { module = "androidx.compose.material:material-icons-core"
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+# Already on the app runtime classpath via AndroidX/Compose (resolved to 1.7.3);
+# declared here so :data:android can bound its first-sample warm-up window with delay().
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 ui = { module = "androidx.compose.ui:ui" }
 ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 ui-tooling = { module = "androidx.compose.ui:ui-tooling" }

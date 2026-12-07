@@ -157,6 +157,14 @@ Screenshots captured for both runs (local evidence, labeled `EMULATOR` per docs/
 **Delivered:** `:core:domain` (`AnalysisThresholds`, `MemoryPressureStateMachine`, `ThermalStressStateMachine`, `RetryBackoffController`, `AdaptiveSamplingPolicy` + unit tests), `:data:android` (`CheckpointJobService` via `JobScheduler`), `benchmark/run_gate_b.ps1`, `benchmark/run_gate_b.sh`, `benchmark/README.md`.
 **Pending:** Physical-device Gate B runs on Device A and Device B (requires hardware per ADR-015/017).
 
+**2026-12-07 — real-time dashboard refresh and real CPU/GPU readings (FR-01, FR-03):**
+- `DashboardScreen` now auto-refreshes every 2 s while the lifecycle is `STARTED` (`repeatOnLifecycle` loop) and stops when the UI is hidden; the manual Refresh button was removed. Cadence is recorded in docs/03 "Foreground refresh cadence" and stays inside the 5 s CPU/GPU freshness window.
+- `CpuGpuCapabilityCollector` publishes real values instead of "unavailable": `/proc/stat` busy/idle delta with a bounded 250 ms first-sample warm-up, a `/proc/loadavg` proxy when `/proc/stat` is restricted by SELinux, and best-effort vendor GPU sysfs (Adreno `gpubusy` delta, devfreq clock ratio). With no exposed source the sample is `UNSUPPORTED` with `value = null` — never 0, and never an `ESTIMATED` sample with a null value that validation would coerce to `INVALID` (budget B12).
+- `:data:android` declares `kotlinx-coroutines-core:1.7.3` explicitly (already on the app runtime classpath via AndroidX/Compose; matches the resolved version) for the bounded warm-up `delay()`.
+- Estimation quality notes are now rendered for `ESTIMATED` cards as well as `UNSUPPORTED`, so every estimate discloses its method (docs/03 status → UI).
+- Local command results (verbatim): `gradlew.bat assembleDebug` → `BUILD SUCCESSFUL in 3s` (97 actionable tasks); `gradlew.bat test` → `BUILD SUCCESSFUL in 3s` (127 actionable tasks; `ProcStatParserTest` 11/11, `DashboardViewModelTest` 2/2, 0 failures across all modules); `gradlew.bat lintDebug` → `BUILD SUCCESSFUL in 8s` (110 actionable tasks); `gradlew.bat ktlintCheck detekt --rerun-tasks` → `BUILD SUCCESSFUL in 5s`.
+- **Pending:** live readings on Device A (Samsung S20 FE 5G) — no adb device was attached when this change was made, so on-device CPU/GPU values are not yet evidenced; Gate B and Phase 7 physical rows still require hardware (ADR-017).
+
 ## Phase 5 — Diagnostics
 
 **Tasks**

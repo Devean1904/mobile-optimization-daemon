@@ -14,6 +14,7 @@ import com.pbl.mobileopt.core.model.TelemetryCollector
 import com.pbl.mobileopt.data.android.collector.BatteryTelemetryCollector
 import com.pbl.mobileopt.data.android.collector.CpuGpuCapabilityCollector
 import com.pbl.mobileopt.data.android.collector.MemoryTelemetryCollector
+import com.pbl.mobileopt.data.android.collector.SelfMetricsReader
 import com.pbl.mobileopt.data.android.collector.ThermalTelemetryCollector
 import com.pbl.mobileopt.data.local.LocalTelemetryStore
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,7 @@ class DashboardViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
     private val store = LocalTelemetryStore(application)
+    private val selfMetricsReader = SelfMetricsReader(application)
     private val collectors: List<TelemetryCollector> =
         listOf(
             BatteryTelemetryCollector(application),
@@ -55,22 +57,28 @@ class DashboardViewModel(
             val collected =
                 collectors.flatMap { collector ->
                     collector.collect(request)
-                }
+                } + selfMetricsReader.readSelfSamples()
             val validatedAt = System.currentTimeMillis()
             val allSamples = collected.map { MetricValidator.validate(it, validatedAt) }
-            store.enqueueAndMaybeFlush(allSamples, SystemClock.elapsedRealtime())
+            // Auto-refresh may overlap a slow pass; the batched buffer is not thread-safe (docs/04 A8).
+            synchronized(store) {
+                store.enqueueAndMaybeFlush(allSamples, SystemClock.elapsedRealtime())
+            }
             _cards.value = mapSamplesToCards(allSamples, validatedAt)
         }
     }
 
     override fun onCleared() {
-        store.flushNow(SystemClock.elapsedRealtime())
+        synchronized(store) {
+            store.flushNow(SystemClock.elapsedRealtime())
+        }
         super.onCleared()
     }
 
     companion object {
         private const val MAX_COLLECTION_MS = 2_000L
         private const val BYTES_PER_MIB = 1024.0 * 1024.0
+        private const val KIB_PER_MIB = 1024.0
         private const val MILLIS_PER_MINUTE = 60_000L
         private const val MILLIS_PER_SECOND = 1_000L
         private const val PERCENT_SCALE = 100.0
@@ -102,6 +110,9 @@ class DashboardViewModel(
                 byId[MetricIds.BATTERY_VOLTAGE_MV]?.let { toCard("Voltage", it, nowEpochMillis) },
                 buildMemoryCard(memAvail, memTotal, nowEpochMillis),
                 byId[MetricIds.THERMAL_STATUS]?.let { toCard("Thermal status", it, nowEpochMillis) },
+                byId[MetricIds.SELF_CPU_JIFFIES]?.let { toCard("App CPU (self)", it, nowEpochMillis) },
+                byId[MetricIds.SELF_PSS_KB]?.let { toCard("App Memory (PSS)", it, nowEpochMillis) },
+                byId[MetricIds.SELF_NETWORK_BYTES]?.let { toCard("App Network (self)", it, nowEpochMillis) },
                 byId[MetricIds.CPU_SYSTEM_LOAD]?.let { toCard("System CPU", it, nowEpochMillis) },
                 byId[MetricIds.GPU_UTILIZATION]?.let { toCard("GPU", it, nowEpochMillis) },
             )
@@ -182,6 +193,9 @@ class DashboardViewModel(
                 MetricIds.BATTERY_VOLTAGE_MV -> String.format(Locale.US, "%.0f mV", v)
                 MetricIds.THERMAL_STATUS -> sample.qualityNote ?: String.format(Locale.US, "Level %.0f", v)
                 MetricIds.CPU_SYSTEM_LOAD -> String.format(Locale.US, "%.0f%%", v * PERCENT_SCALE)
+                MetricIds.SELF_CPU_JIFFIES -> String.format(Locale.US, "%.0f jiffies", v)
+                MetricIds.SELF_PSS_KB -> String.format(Locale.US, "%.1f MB", v / KIB_PER_MIB)
+                MetricIds.SELF_NETWORK_BYTES -> String.format(Locale.US, "%.0f B", v)
                 else -> String.format(Locale.US, "%.1f %s", v, sample.unit)
             }
         }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +29,14 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pbl.mobileopt.core.model.AvailabilityStatus
+import kotlinx.coroutines.delay
+
+/**
+ * Refresh cadence while the dashboard is visible. Kept inside the 5 s CPU/GPU freshness
+ * window of docs/03 so readings never age out, and stopped entirely when the UI is not
+ * STARTED (docs/01 FR-03, docs/02 §5 collection policy).
+ */
+private const val AUTO_REFRESH_INTERVAL_MS = 2_000L
 
 @Composable
 fun DashboardScreen(
@@ -39,10 +46,14 @@ fun DashboardScreen(
     val cards by viewModel.cards.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    // Bounded collection only while UI is STARTED/visible (docs/02 §5, FR-03).
+    // Bounded auto-refresh only while UI is STARTED/visible (docs/02 §5, FR-03).
+    // Replaces the manual Refresh button: readings update themselves at a bounded rate.
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            viewModel.refreshVisible()
+            while (true) {
+                viewModel.refreshVisible()
+                delay(AUTO_REFRESH_INTERVAL_MS)
+            }
         }
     }
 
@@ -61,9 +72,6 @@ fun DashboardScreen(
                     text = "Dashboard",
                     style = MaterialTheme.typography.headlineSmall,
                 )
-                OutlinedButton(onClick = { viewModel.refreshVisible() }) {
-                    Text("Refresh")
-                }
             }
         }
         items(cards, key = { it.title }) { card ->
@@ -105,13 +113,19 @@ private fun MetricCard(card: MetricCardState) {
                     style = MaterialTheme.typography.labelSmall,
                     color = statusColor,
                 )
-                card.qualityNote?.takeIf { card.status == AvailabilityStatus.UNSUPPORTED }?.let { note ->
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = note,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                // Estimates must disclose their documented method (docs/03 status -> UI).
+                val showQualityNote =
+                    card.status == AvailabilityStatus.UNSUPPORTED ||
+                        card.status == AvailabilityStatus.ESTIMATED
+                if (showQualityNote) {
+                    card.qualityNote?.let { note ->
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = note,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             Spacer(modifier = Modifier.width(12.dp))

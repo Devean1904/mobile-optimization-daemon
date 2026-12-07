@@ -11,7 +11,7 @@ This matrix is a planning guide, not a guarantee for every Android version or ma
 | Own-process CPU/memory | Possible with suitable APIs/profiling | Possible | Use for self-overhead monitoring |
 | Other-app per-process CPU | Restricted / inconsistent | May be available through authorized interfaces | Do not promise universal per-app attribution |
 | CPU frequency/per-core data | Not guaranteed | Device/kernel-specific | Optional capability |
-| GPU utilization/frequency | Usually not a universal public API | Vendor/kernel-specific | Hide if unsupported |
+| GPU utilization/frequency | No public API; best-effort vendor sysfs (`gpubusy` delta, devfreq clock ratio) | Vendor/kernel-specific | Label estimate + source; `UNSUPPORTED` when no counter is exposed |
 | Thermal status | Supported APIs on compatible versions | Additional sensors may exist | Never override thermal protection |
 | Usage history/events | Requires user-granted Usage Access for relevant data | May have more access | Explain permission and data scope |
 | Exact app-level battery attribution | Not generally guaranteed | Still dependent on available instrumentation | Report correlation, not unsupported causation |
@@ -43,12 +43,17 @@ This matrix is a planning guide, not a guarantee for every Android version or ma
 | Thermal status | event-driven + 5 min re-check | `STALE` between events |
 | CPU/GPU (optional) | 5 s while visible only | stop collecting when UI hidden |
 
+### Foreground refresh cadence
+
+- The dashboard refreshes itself every **2 s while it is visible** (`repeatOnLifecycle(STARTED)` loop in `DashboardScreen`), which stays inside the 5 s CPU/GPU freshness window and stops as soon as the UI is not `STARTED` (FR-03, docs/02 §5). There is no manual refresh control.
+- The CPU/GPU collector's first pass captures `/proc/stat` and vendor GPU counter baselines inside a bounded **250 ms** warm-up window, so the first dashboard reading is a real delta instead of a null first sample that validation would coerce to `INVALID`.
+
 ### Status → UI rendering (must be covered by UI tests)
 
 | Status | Render as | Never render as |
 |---|---|---|
 | `AVAILABLE` | value + unit | — |
-| `ESTIMATED` | value + "estimate" badge | plain value |
+| `ESTIMATED` | value + "estimate" badge + documented method note | plain value |
 | `PERMISSION_REQUIRED` | locked state + grant button | 0 / hidden |
 | `PRIVILEGED` | "requires privileged build" | value |
 | `STALE` | last value + "updated Xm ago" | fresh value |

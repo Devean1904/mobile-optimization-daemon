@@ -26,5 +26,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:domain"))
     implementation(project(":data:local"))
+    // delay() bounds the CPU/GPU first-sample warm-up window (already in the app runtime graph).
+    implementation(libs.kotlinx.coroutines.core)
     testImplementation(libs.junit)
 }
